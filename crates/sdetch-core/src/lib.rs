@@ -11,6 +11,7 @@ pub mod bootpath;
 pub mod confirm;
 pub mod crc32;
 pub mod ext4;
+pub mod outcome;
 pub mod plan;
 pub mod policy;
 pub mod ptable;

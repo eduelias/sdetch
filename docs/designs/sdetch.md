@@ -393,7 +393,7 @@ repeated here.
 #### 4. `proofs/Sdetch/Model.lean`, `Statements.lean`, `Examples.lean`, `Audit.lean` (Create, done)
 
 *   **Type / Scope**: Lean 4 specification, frozen.
-*   **Proposed Changes**: Already written and type-checked. Seventeen statements, all proved.
+*   **Proposed Changes**: Already written and type-checked. Twenty statements, all proved.
 
 #### 5. `scripts/check-proofs.sh` (Create, done)
 

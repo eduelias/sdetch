@@ -86,9 +86,9 @@ enum Command {
         /// Do not ask for confirmation. Needs a named target; it never picks a disk.
         #[arg(short = 'y', long)]
         yes: bool,
-        /// Skip the read-back check.
-        #[arg(long)]
-        no_verify: bool,
+        /// Skip the read-back check: a bad write will not be noticed.
+        #[arg(long, alias = "no-verify")]
+        skip_verify: bool,
         /// Put a local file on the boot partition: LOCAL=DEST. May repeat.
         #[arg(long, value_name = "LOCAL=DEST")]
         put: Vec<String>,
@@ -144,7 +144,7 @@ fn real_main() -> Result<()> {
             target_file,
             target_size,
             yes,
-            no_verify,
+            skip_verify,
             put,
             profile,
             preset,
@@ -165,16 +165,22 @@ fn real_main() -> Result<()> {
                 bail!("--rpiboot writes a board's eMMC and cannot be combined with --target-file");
             }
             match target_file {
-                Some(target) => {
-                    flash_file(&image, &target, target_size, yes, !no_verify, full, &custom)
-                }
+                Some(target) => flash_file(
+                    &image,
+                    &target,
+                    target_size,
+                    yes,
+                    !skip_verify,
+                    full,
+                    &custom,
+                ),
                 None => flash_disk(
                     &image,
                     disk,
                     rpiboot,
                     allow_large,
                     yes,
-                    !no_verify,
+                    !skip_verify,
                     full,
                     &custom,
                 ),
@@ -324,6 +330,9 @@ fn flash_file(
     let custom_lines = customize(&mut job, custom, disk_size)?;
     let prep = prepare(&job, disk_size)?;
     print_plan(&job.image, &prep, &custom_lines);
+    if !verify {
+        println!("  verify: skipped (--skip-verify): a bad write will not be noticed");
+    }
     // A regular file has no disk policy to pass.
     if !go_ahead(gate(true, yes)) {
         return Ok(());
@@ -418,7 +427,7 @@ fn print_done(report: &Report) {
         if report.verified {
             "verified"
         } else {
-            "not verified"
+            "not verified (--skip-verify)"
         },
         ui::duration(elapsed)
     );
@@ -542,6 +551,9 @@ fn flash_disk(
     let custom_lines = customize(&mut job, custom, chosen.facts.size)?;
     let prep = prepare(&job, chosen.facts.size)?;
     print_plan(&job.image, &prep, &custom_lines);
+    if !verify {
+        println!("  verify: skipped (--skip-verify): a bad write will not be noticed");
+    }
     println!("  target: {}", describe(&chosen));
     // 4. Confirmation.
     if !go_ahead(g) {

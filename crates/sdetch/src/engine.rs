@@ -9,6 +9,7 @@ use crate::image::{FsKind, Image, inspect};
 use crate::overlay::{Overlay, OverlayData};
 use crate::target::Target;
 use sdetch_core::ext4::FullReason;
+use sdetch_core::outcome::{Outcome, outcome};
 use sdetch_core::plan::{self, OverlayNeed, Plan, PlanInput, Seg, Src, TAIL_WIPE};
 use sdetch_core::ptable::{Layout, Partition};
 use sdetch_core::range::{Range, chunks};
@@ -289,7 +290,9 @@ pub fn run(
         bytes: total,
         elapsed: write_time,
     });
-    if !job.verify {
+    // What may be reported is decided by the kernel's `outcome`, nowhere else.
+    let skip_verify = !job.verify;
+    if outcome(skip_verify, true, false) == Outcome::Written {
         return Ok(Report {
             written: total,
             verified: false,
@@ -312,7 +315,7 @@ pub fn run(
         target
             .read_exact_at(data, c.range.off())
             .map_err(io(format!("reading back at byte {}", c.range.off())))?;
-        if xxh3_64(data) != hashes[i] {
+        if xxh3_64(data) != hashes[i] && outcome(skip_verify, true, false) == Outcome::Failed {
             return Err(Error::VerifyMismatch {
                 off: c.range.off(),
                 len: c.range.len(),
@@ -332,7 +335,7 @@ pub fn run(
     });
     Ok(Report {
         written: total,
-        verified: true,
+        verified: outcome(skip_verify, true, true) == Outcome::Verified,
         write_time,
         verify_time: Some(verify_time),
     })

@@ -9,6 +9,7 @@ use proptest::strategy::ValueTree;
 use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
 use sdetch_core::confirm::{Gate, decision};
 use sdetch_core::ext4::bit_runs;
+use sdetch_core::outcome::{Outcome, outcome};
 use sdetch_core::plan::{OverlayNeed, PlanInput, Seg, Src, TAIL_WIPE, build, check as plan_check};
 use sdetch_core::range::{
     Range, chunks, covers_all, disjoint_from, is_canonical, normalize, subtract,
@@ -364,4 +365,22 @@ fn decision_row() {
         ));
     }
     compare("decision", cases);
+}
+
+#[test]
+fn outcome_row() {
+    let mut cases = Vec::new();
+    for bits in 0u8..8 {
+        let (s, w, r) = (bits & 4 != 0, bits & 2 != 0, bits & 1 != 0);
+        let rust = match outcome(s, w, r) {
+            Outcome::Failed => "0",
+            Outcome::Written => "1",
+            Outcome::Verified => "2",
+        };
+        cases.push((
+            format!("outcome {} {} {}", u8::from(s), u8::from(w), u8::from(r)),
+            rust.to_string(),
+        ));
+    }
+    compare("outcome", cases);
 }

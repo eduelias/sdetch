@@ -509,4 +509,18 @@ theorem flashDecision_ask_iff : Stmt.flashDecision_ask_iff := by
   intro p y n
   cases p <;> cases y <;> cases n <;> simp [flashDecision, pick, gate]
 
+/-! ## Verification outcome -/
+
+theorem outcome_verified_iff : Stmt.outcome_verified_iff := by
+  intro s w r
+  cases s <;> cases w <;> cases r <;> simp [outcome]
+
+theorem outcome_written_iff : Stmt.outcome_written_iff := by
+  intro s w r
+  cases s <;> cases w <;> cases r <;> simp [outcome]
+
+theorem outcome_write_failure_wins : Stmt.outcome_write_failure_wins := by
+  intro s r
+  cases s <;> cases r <;> simp [outcome]
+
 end Sdetch

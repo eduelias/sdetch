@@ -276,3 +276,45 @@ fn events_are_ordered() {
         );
     }
 }
+
+#[test]
+fn skip_verify_reports_not_verified() {
+    let fx = plain_image();
+    let dir = TempDir::new("skip-verify");
+    let target = target_file(&dir, fx.bytes.len() as u64 + EXTRA);
+    let mut j = job(&fx.path);
+    j.verify = false;
+    let prep = prepare(&j, fx.bytes.len() as u64 + EXTRA).unwrap();
+    let events = Mutex::new(Vec::new());
+    let report = run(
+        &j,
+        &prep,
+        &target,
+        &|e| events.lock().unwrap().push(e),
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert_eq!(&read_all(&target)[..fx.bytes.len()], &fx.bytes[..]);
+    assert!(!report.verified);
+    assert!(report.verify_time.is_none());
+    let saw_verify = events.into_inner().unwrap().iter().any(|e| match e {
+        Event::Started { phase, .. }
+        | Event::Advanced { phase, .. }
+        | Event::Finished { phase, .. } => *phase == Phase::Verify,
+    });
+    assert!(!saw_verify);
+}
+
+#[test]
+fn skip_verify_does_not_read_back() {
+    let fx = plain_image();
+    let target = Faulty {
+        disk: Mutex::new(vec![0xA5; fx.bytes.len() + (8 << 20)]),
+        fault: 3 << 20,
+    };
+    let mut j = job(&fx.path);
+    j.verify = false;
+    let prep = prepare(&j, fx.bytes.len() as u64 + (8 << 20)).unwrap();
+    let report = run(&j, &prep, &target, &|_| {}, &AtomicBool::new(false)).unwrap();
+    assert!(!report.verified);
+}

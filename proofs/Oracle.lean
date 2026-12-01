@@ -100,6 +100,14 @@ def answer (cmd : String) : P String := do
     let segs ← segsN (← next)
     pure (showBool (planCheck
       { imageSize, logicalSize, diskSize, imageNeed, overlays } segs))
+  | "outcome" =>
+    let sk ← next
+    let w ← next
+    let r ← next
+    pure (match outcome (sk != 0) (w != 0) (r != 0) with
+      | .failed => "0"
+      | .written => "1"
+      | .verified => "2")
   | "decision" =>
     let p ← next
     let y ← next

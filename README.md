@@ -38,6 +38,7 @@ sdetch list                           # disks, and which may be written
 sdetch info IMAGE                     # what flashing IMAGE would write
 sdetch flash IMAGE                    # pick a disk, confirm, authorize, write, verify
 sdetch flash IMAGE --disk disk4 -y    # no "Write it?" prompt
+sdetch flash IMAGE --skip-verify      # no read-back pass
 ```
 
 `-y` (`--yes`) skips the confirmation only. It needs a named target (`--disk`, or a board
@@ -45,12 +46,16 @@ found through `--rpiboot`): it never picks a disk for you, and it cannot get a d
 that the policy refuses. macOS still asks for Touch ID or your password unless the grant
 helper is installed.
 
+`--skip-verify` leaves out the read-back pass, which roughly halves the time. The run then
+ends with "not verified": a bad write will not be noticed. "verified" is only ever printed
+when the read-back ran and every chunk matched. `--no-verify` is the same flag.
+
 ## What is proved, and what is not
 
 | Evidence | What it covers | Run it |
 |---|---|---|
-| Proved in Lean 4, for all inputs | 17 statements about the kernel's model: range arithmetic, bitmap runs, chunking, the write-plan check, the `-y` decision | `scripts/check-proofs.sh --all` |
-| Checked with Kani on the Rust code, for all inputs | 22 harnesses: each loop-free step of those algorithms, the header and superblock parsers, the disk policy | `cargo kani -p sdetch-core` |
+| Proved in Lean 4, for all inputs | 20 statements about the kernel's model: range arithmetic, bitmap runs, chunking, the write-plan check, the `-y` decision, the reported outcome | `scripts/check-proofs.sh --all` |
+| Checked with Kani on the Rust code, for all inputs | 23 harnesses: each loop-free step of those algorithms, the header and superblock parsers, the disk policy, the two flag decisions | `cargo kani -p sdetch-core` |
 | Tested | ext4 against e2fsprogs, flashing into regular files, the compiled Lean model against the Rust kernel | `cargo test --workspace` |
 | Seen on hardware | nothing yet | [docs/hardware-log.md](docs/hardware-log.md) |
 

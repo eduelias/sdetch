@@ -127,4 +127,20 @@ def flashDecision_policy_wins : Prop :=
 def flashDecision_ask_iff : Prop :=
   ∀ p y n : Bool, flashDecision p y n = .ask ↔ (p = true ∧ y = false)
 
+/-! ## Verification outcome -/
+
+/-- V1. A flash reports "verified" only when the read-back ran and matched: the flag was
+not given, every write succeeded, and every chunk read back equal. -/
+def outcome_verified_iff : Prop :=
+  ∀ s w r : Bool, outcome s w r = .verified ↔ (s = false ∧ w = true ∧ r = true)
+
+/-- V2. With `--skip-verify` a flash reports "written, not verified" exactly when every
+write succeeded; the flag never turns into "verified". -/
+def outcome_written_iff : Prop :=
+  ∀ s w r : Bool, outcome s w r = .written ↔ (s = true ∧ w = true)
+
+/-- V3. No flag hides a failed write. -/
+def outcome_write_failure_wins : Prop :=
+  ∀ s r : Bool, outcome s false r = .failed
+
 end Sdetch.Stmt

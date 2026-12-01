@@ -96,6 +96,49 @@ fn short_y_does_not_pick_a_disk() {
     assert!(text(&out.stderr).contains("--yes needs --disk"));
 }
 
+fn flash_plain_with(flag: Option<&str>) -> String {
+    let fx = plain_image();
+    let dir = TempDir::new("cli-skip-verify");
+    let target = dir.path().join("target.bin");
+    let size = (fx.bytes.len() as u64 + (1 << 20)).to_string();
+    let mut args = vec![
+        "flash",
+        fx.path.to_str().unwrap(),
+        "--target-file",
+        target.to_str().unwrap(),
+        "--target-size",
+        &size,
+        "-y",
+    ];
+    args.extend(flag);
+    let out = sdetch(&args);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(
+        &std::fs::read(&target).unwrap()[..fx.bytes.len()],
+        &fx.bytes[..]
+    );
+    text(&out.stdout)
+}
+
+#[test]
+fn skip_verify_says_not_verified() {
+    for flag in ["--skip-verify", "--no-verify"] {
+        let stdout = flash_plain_with(Some(flag));
+        assert!(
+            stdout.contains("not verified (--skip-verify)"),
+            "{flag}: {stdout}"
+        );
+        assert!(stdout.contains("verify: skipped"), "{flag}: {stdout}");
+    }
+}
+
+#[test]
+fn without_the_flag_it_says_verified() {
+    let stdout = flash_plain_with(None);
+    assert!(stdout.contains("verified"), "{stdout}");
+    assert!(!stdout.contains("not verified"), "{stdout}");
+}
+
 fn flash_args<'a>(image: &'a str, target: &'a str, extra: &[&'a str]) -> Vec<&'a str> {
     let mut v = vec![
         "flash",

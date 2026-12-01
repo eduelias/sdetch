@@ -62,4 +62,14 @@ def exInput : PlanInput :=
 #guard flashDecision false true true = .refuse
 #guard flashDecision false false false = .refuse
 
+-- without the flag: a matching read-back verifies, a mismatch fails
+#guard outcome false true true = .verified
+#guard outcome false true false = .failed
+-- with `--skip-verify`: written, never verified, whatever a read-back would have said
+#guard outcome true true true = .written
+#guard outcome true true false = .written
+-- a failed write fails with or without the flag
+#guard outcome true false true = .failed
+#guard outcome false false true = .failed
+
 end Sdetch

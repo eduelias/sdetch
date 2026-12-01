@@ -215,4 +215,21 @@ def flashDecision (policyOk yes named : Bool) : Gate :=
   | .refuse => .refuse
   | _ => gate policyOk yes
 
+/-! ## Verification outcome (Rust: `outcome::outcome`) -/
+
+/-- What a flash reports when it ends. -/
+inductive Outcome where
+  | failed
+  | written
+  | verified
+  deriving Repr, DecidableEq
+
+/-- `skipVerify` is the `--skip-verify` flag; `writeOk` says every write succeeded;
+`readbackOk` says every chunk read back equal to what was written. -/
+def outcome (skipVerify writeOk readbackOk : Bool) : Outcome :=
+  if !writeOk then .failed
+  else if skipVerify then .written
+  else if readbackOk then .verified
+  else .failed
+
 end Sdetch

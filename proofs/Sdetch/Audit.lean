@@ -59,4 +59,13 @@ example : Stmt.flashDecision_policy_wins := flashDecision_policy_wins
 example : Stmt.flashDecision_ask_iff := flashDecision_ask_iff
 #print axioms flashDecision_ask_iff
 
+example : Stmt.outcome_verified_iff := outcome_verified_iff
+#print axioms outcome_verified_iff
+
+example : Stmt.outcome_written_iff := outcome_written_iff
+#print axioms outcome_written_iff
+
+example : Stmt.outcome_write_failure_wins := outcome_write_failure_wins
+#print axioms outcome_write_failure_wins
+
 end Sdetch

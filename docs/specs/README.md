@@ -22,6 +22,7 @@ Read [00-ground-rules.md](00-ground-rules.md) first.
 | P14 | [Compressed images](P14-compressed.md) | P07 | tested | Sonnet | done |
 | P15 | [Raspberry Pi first-run preset](P15-rpi-firstrun.md) | P10 | tested, human | Sonnet | done |
 | P16 | [`-y` and the confirmation decision](P16-confirm.md) | P05, P08 | proved, checked, tested | Fable | done |
+| P17 | [`--skip-verify` and the reported outcome](P17-skip-verify.md) | P05, P07 | proved, checked, tested | Fable | done |
 
 The Lean statements are in [`proofs/Sdetch/Statements.lean`](../../proofs/Sdetch/Statements.lean).
 Which phase proves which:
@@ -32,5 +33,6 @@ Which phase proves which:
 | P03 | `bitRuns_exact`, `bitRuns_canonical` |
 | P04 | `planCheck_sound` |
 | P16 | `flashDecision_write_iff`, `flashDecision_policy_wins`, `flashDecision_ask_iff` |
+| P17 | `outcome_verified_iff`, `outcome_written_iff`, `outcome_write_failure_wins` |
 
 `isCanonical_iff` is already proved.
