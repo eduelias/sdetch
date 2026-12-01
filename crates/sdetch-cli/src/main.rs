@@ -8,7 +8,7 @@ use sdetch::core::bootpath::BootPath;
 use sdetch::core::confirm::{Gate, Pick, gate, pick};
 use sdetch::core::plan::{Seg, TAIL_WIPE};
 use sdetch::core::policy::{Bus, Policy, Refusal, check};
-use sdetch::core::ptable::{Layout, TypeId};
+use sdetch::core::ptable::{Layout, Scheme, TypeId};
 use sdetch::engine::{Job, Note, Prepared, Report, prepare, run};
 use sdetch::event::{Event, Phase};
 use sdetch::grow;
@@ -234,20 +234,27 @@ fn print_plan(image: &Image, prep: &Prepared, custom: &[String]) {
     ));
     match image.layout() {
         Layout::Table(t) => println!(
-            "  layout: {:?}, {} partition(s)",
-            t.scheme,
+            "  layout: {}, {} partition(s)",
+            match t.scheme {
+                Scheme::Mbr => "MBR",
+                Scheme::Gpt => "GPT",
+            },
             t.partitions.len()
         ),
         Layout::Opaque(why) => println!("  layout: opaque ({why:?}), written in full"),
     }
     for p in &prep.parts {
         let kind = match p.ext_block_size {
-            Some(bs) => format!("ext4, {} KiB blocks", bs / 1024),
+            Some(bs) => format!("ext2/3/4, {} KiB blocks", bs / 1024),
             None => "other".to_string(),
         };
-        let note = p.note.as_ref().map(note_text).unwrap_or_default();
+        let note = p
+            .note
+            .as_ref()
+            .map(|n| format!("  {}", note_text(n)))
+            .unwrap_or_default();
         println!(
-            "  {}: type {}, {kind}, size {} bytes, written {} bytes  {note}",
+            "  {}: type {}, {kind}, size {} bytes, written {} bytes{note}",
             p.partition.index,
             type_text(&p.partition.type_id),
             p.partition.range.len(),

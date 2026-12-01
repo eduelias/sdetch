@@ -43,10 +43,11 @@ Clippy lints `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` and
 5. **Dependencies:** only the crates your spec names, added with `cargo add <name>` (latest
    release; `Cargo.lock` pins it). A named crate lacks what the spec expects: stop and
    report.
-6. **Port, do not rewrite.** A spec that says `PORT: <path>` means: start from that file of
-   the port source and change only what the spec lists. The port source location and the
-   identifiers that must not be carried over are in `CLAUDE.local.md`. If that file is
-   missing, stop and ask for it.
+6. **Port, do not rewrite.** A spec that says `PORT: <path>` was written for a phase that
+   started from a file of an earlier private tool by the same author, changing only what
+   the spec lists. That tool is not public. Those phases are done: when you change such a
+   module now, the code in this repository is the reference, and its spec describes the
+   intent.
 7. **The engine never prints.** `sdetch` (the library) reports through return values and
    `Event`s. Only `sdetch-cli` writes to the terminal.
 8. **Commit per phase**, message `Pnn: <what>`. Do not push.

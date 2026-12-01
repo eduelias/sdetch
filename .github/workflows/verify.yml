@@ -15,13 +15,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: e2fsprogs
-        run: brew install e2fsprogs
-      - name: Lean (elan)
-        run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: e2fsprogs and elan (Lean toolchain manager)
+        run: brew install e2fsprogs elan-init
       - name: Format
         run: cargo fmt --all --check
       - name: Lints

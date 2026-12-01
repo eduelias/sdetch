@@ -1,7 +1,15 @@
 # Specs
 
-One spec per phase. Take the lowest phase that is `open` and whose dependencies are `done`.
-Read [00-ground-rules.md](00-ground-rules.md) first.
+The implementation was done from these specs, one phase at a time, by AI coding agents. All
+phases are done; the specs stay as the record of the contract each part was built to, and
+new work starts with a new spec. Read [00-ground-rules.md](00-ground-rules.md) first.
+
+Several specs carry a `PORT:` line and describe their contract as "the port source, with
+these changes". The project grew out of an earlier private tool by the same author, and
+those phases were written as changes relative to it. That tool is not public: for those
+phases the code in this repository is the reference.
+
+The "Suggested model" column records which class of model each phase was given.
 
 | Phase | Spec | Needs | Evidence | Suggested model | Status |
 |---|---|---|---|---|---|

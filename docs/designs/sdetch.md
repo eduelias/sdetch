@@ -1,7 +1,7 @@
 # sdetch: a verifiable disk image etcher
 
 *   **Author:** Eduardo Elias Saleh
-*   **Status:** Draft
+*   **Status:** Implemented (see [docs/specs](../specs/README.md)); not yet run on hardware
 *   **Date:** 2026-12-01
 
 --------------------------------------------------------------------------------
@@ -76,9 +76,6 @@ whether a proof counts.
 
 ## Open Questions
 
-*   **Name**: `sdetch` is a working name. On 2026-12-01 no crate of that name was listed
-    on crates.io. A rename touches crate names, the binary, the helper paths and the Lean
-    namespace.
 *   **Does a current Raspberry Pi OS image ship cloud-init files on its boot partition?**
     `--preset auto` detects cloud-init by the presence of `user-data` or `meta-data` there.
     Raspberry Pi Imager does not detect; it reads the mode from its OS catalogue. If the
@@ -419,4 +416,5 @@ repeated here.
 
 --------------------------------------------------------------------------------
 
-*Drafted with EGM's design template; not yet reviewed with `/egm:egm-review`.*
+*This document was written before the implementation and updated when it finished. The
+specs in `docs/specs/` hold the details.*

@@ -1,15 +1,49 @@
 # sdetch
 
-Writes operating-system images to SD cards, USB sticks and Raspberry Pi Compute Module eMMCs
-from the command line, on macOS. The part that decides what gets written where is a small,
-dependency-free kernel covered by machine-checked proofs.
+[![verify](https://github.com/eduelias/sdetch/actions/workflows/verify.yml/badge.svg)](https://github.com/eduelias/sdetch/actions/workflows/verify.yml)
+[![licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
+
+**A disk image etcher whose write decisions are machine-checked.**
+
+sdetch writes operating-system images to SD cards, USB sticks and Raspberry Pi Compute Module
+eMMCs from the command line, on macOS. The part that decides what gets written where is a
+small, dependency-free kernel: its algorithms are proved in Lean 4, its Rust code is checked
+with Kani, and nothing is written unless a proved checker accepted the whole write plan.
 
 > **Status: pre-release, not yet run on real hardware.** Everything here is tested against
 > regular files only. No disk has been written with it, the Touch ID path, the root helper
 > and the USB boot have never run for real, and no flashed image has been booted. The open
 > steps are listed in [docs/hardware-log.md](docs/hardware-log.md). This tool overwrites
 > disks: until those steps are ticked, use it only on media you can afford to lose.
-> `sdetch` is a working name.
+
+## Why another etcher
+
+- **Writing a disk is destructive, so the decisions are proved.** Which disk may be written,
+  which bytes go where, when a run may say "verified", what `-y` may skip: each is a small
+  pure function with a Lean proof or an exhaustive Kani check behind it. See
+  [what is proved](#what-is-proved-and-what-is-not).
+- **It changes the image on the way to the disk, never the image file.** Boot files,
+  first-boot settings and partition size are applied as overlays at flash time.
+- **It writes only what is in use.** On the example below that is 27% of the image.
+- **It is a command-line tool**, scriptable, with no GUI and no telemetry.
+
+```text
+$ sdetch info demo-os.img
+
+==> demo-os.img, 537919488 bytes (537.9 MB)
+  layout: MBR, 2 partition(s)
+  1: type 0x0c, other, size 33554432 bytes, written 33554432 bytes
+  2: type 0x83, ext2/3/4, 4 KiB blocks, size 503316480 bytes, written 112095232 bytes
+  total: 146698240 bytes (146.7 MB), 27.3% of the image, 4 segment(s)
+```
+
+## Testers wanted
+
+The software side is done and gated; the hardware side has not started. If you have a Mac
+and a spare SD card, USB stick, Raspberry Pi or Compute Module, running one step from
+[docs/hardware-log.md](docs/hardware-log.md) and
+[reporting it](https://github.com/eduelias/sdetch/issues/new?template=hardware-report.md),
+passed or failed, is the most useful contribution right now.
 
 ## What it does
 
@@ -26,12 +60,16 @@ dependency-free kernel covered by machine-checked proofs.
 
 ## Build and use
 
-Needs macOS and Rust 1.85 or later. `--grow`, `--preset rootfs` and the full test suite also
-need e2fsprogs (`brew install e2fsprogs`).
+Needs macOS, Rust 1.85 or later and the Xcode command-line tools (two dependencies build C
+code). `--grow`, `--preset rootfs` and the full test suite also need e2fsprogs
+(`brew install e2fsprogs`).
 
 ```bash
-cargo build --release
+cargo install --git https://github.com/eduelias/sdetch sdetch-cli --locked
 ```
+
+That installs the `sdetch` command. To work on it, clone the repository and run
+`cargo build --release`. There are no binary releases yet.
 
 ```text
 sdetch list                           # disks, and which may be written
