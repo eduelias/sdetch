@@ -10,11 +10,12 @@ eMMCs from the command line, on macOS. The part that decides what gets written w
 small, dependency-free kernel: its algorithms are proved in Lean 4, its Rust code is checked
 with Kani, and nothing is written unless a proved checker accepted the whole write plan.
 
-> **Status: pre-release, not yet run on real hardware.** Everything here is tested against
-> regular files only. No disk has been written with it, the Touch ID path, the root helper
-> and the USB boot have never run for real, and no flashed image has been booted. The open
-> steps are listed in [docs/hardware-log.md](docs/hardware-log.md). This tool overwrites
-> disks: until those steps are ticked, use it only on media you can afford to lose.
+> **Status: pre-release, with one run on real hardware.** A Compute Module eMMC has been
+> flashed over USB boot and verified once (2026-12-01); it has not been booted yet. SD cards
+> and USB sticks, the root helper and the customization presets have run against regular
+> files only. The runs and the open steps are in
+> [docs/hardware-log.md](docs/hardware-log.md). This tool overwrites disks: until those steps
+> are ticked, use it only on media you can afford to lose.
 
 ## Why another etcher
 
@@ -39,7 +40,7 @@ $ sdetch info demo-os.img
 
 ## Testers wanted
 
-The software side is done and gated; the hardware side has not started. If you have a Mac
+The software side is done and gated; the hardware side has one run so far. If you have a Mac
 and a spare SD card, USB stick, Raspberry Pi or Compute Module, running one step from
 [docs/hardware-log.md](docs/hardware-log.md) and
 [reporting it](https://github.com/eduelias/sdetch/issues/new?template=hardware-report.md),
@@ -95,7 +96,7 @@ when the read-back ran and every chunk matched. `--no-verify` is the same flag.
 | Proved in Lean 4, for all inputs | 20 statements about the kernel's model: range arithmetic, bitmap runs, chunking, the write-plan check, the `-y` decision, the reported outcome | `scripts/check-proofs.sh --all` |
 | Checked with Kani on the Rust code, for all inputs | 23 harnesses: each loop-free step of those algorithms, the header and superblock parsers, the disk policy, the two flag decisions | `cargo kani -p sdetch-core` |
 | Tested | ext4 against e2fsprogs, flashing into regular files, the compiled Lean model against the Rust kernel | `cargo test --workspace` |
-| Seen on hardware | nothing yet | [docs/hardware-log.md](docs/hardware-log.md) |
+| Seen on hardware | one Compute Module eMMC flash, written and verified; not yet booted | [docs/hardware-log.md](docs/hardware-log.md) |
 
 Nothing is written unless a checker with a Lean soundness proof accepted the whole write
 plan. Not proved: file, device and USB I/O, the third-party crates, and that the Rust code

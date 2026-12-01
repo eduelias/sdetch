@@ -21,7 +21,8 @@ First public version. Pre-release: nothing here has run on real hardware yet; se
 
 ### Known gaps
 
-- No step of `docs/hardware-log.md` has been run.
+- One hardware run so far: a Compute Module eMMC flashed over USB boot, written and verified,
+  not yet booted. The other steps of `docs/hardware-log.md` are open.
 - Ctrl-C has only been tested through the engine's cancel flag.
 - Piping the output into a program that stops reading (`sdetch info IMAGE | head -2`) ends
   with a broken-pipe panic message.
