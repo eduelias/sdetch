@@ -1,0 +1,9 @@
+name = "sdetch"
+defaultTargets = ["Sdetch"]
+
+[[lean_lib]]
+name = "Sdetch"
+
+[[lean_exe]]
+name = "oracle"
+root = "Oracle"

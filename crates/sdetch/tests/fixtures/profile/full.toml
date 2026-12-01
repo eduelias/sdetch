@@ -1,0 +1,23 @@
+hostname = "lab-pi"
+timezone = "Europe/Amsterdam"
+
+[user]
+name = "alex"
+password_hash = "$6$exampleSalt$exampleHashValueNotReal"
+groups = ["sudo", "video"]
+
+[ssh]
+enable = true
+password_authentication = false
+authorized_keys = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleExampleExampleExampleExampleXX me@laptop"]
+
+[wifi]
+ssid = "home"
+psk = "example-passphrase"
+hidden = true
+country = "NL"
+
+[proxy]
+http = "http://proxy.lan:3128"
+https = "http://proxy.lan:3128"
+no_proxy = "localhost,127.0.0.1"

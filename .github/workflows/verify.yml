@@ -1,0 +1,34 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    # macOS is the platform the tool targets. Kani is left out here: it runs locally
+    # through scripts/verify.sh.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: e2fsprogs
+        run: brew install e2fsprogs
+      - name: Lean (elan)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lints
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Lean oracle
+        run: cd proofs && lake build oracle
+      - name: Tests
+        run: SDETCH_REQUIRE_TOOLS=1 cargo test --workspace
+      - name: Proofs
+        run: scripts/check-proofs.sh --all

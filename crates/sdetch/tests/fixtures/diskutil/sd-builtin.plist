@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>DeviceIdentifier</key><string>disk6</string>
+	<key>Internal</key><true/>
+	<key>WholeDisk</key><true/>
+	<key>RemovableMedia</key><true/>
+	<key>WritableMedia</key><true/>
+	<key>BusProtocol</key><string>Secure Digital</string>
+	<key>TotalSize</key><integer>64000000000</integer>
+	<key>DeviceBlockSize</key><integer>512</integer>
+	<key>VirtualOrPhysical</key><string>Physical</string>
+	<key>IORegistryEntryName</key><string>Example Card Reader Media</string>
+	<key>MediaName</key><string>Example Card</string>
+</dict>
+</plist>
