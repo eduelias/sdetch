@@ -1,9 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.1 (2026-12-03)
 
-First public version. Pre-release: nothing here has run on real hardware yet; see
-`docs/hardware-log.md`.
+First public version. Pre-release: early hardware runs only; see `docs/hardware-log.md`.
 
 ### What is in it
 
