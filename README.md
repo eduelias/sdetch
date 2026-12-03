@@ -11,10 +11,10 @@ small, dependency-free kernel: its algorithms are proved in Lean 4, its Rust cod
 with Kani, and nothing is written unless a proved checker accepted the whole write plan.
 
 > **Status: pre-release, early hardware runs.** A Compute Module eMMC has been flashed over
-> USB boot, verified, and booted (2026-12-01 to 2026-12-03). The root
-> helper has been installed and has refused the system disk (2026-12-03), but has not yet
-> handed a disk over. SD cards and USB sticks and the customization presets have run against
-> regular files only. The runs and the open steps are in
+> USB boot, verified, and booted, and an SD card has been flashed and has booted a Raspberry
+> Pi (2026-12-01 to 2026-12-03). The system disk was refused, and the root helper has handed
+> a disk over without a prompt and given it back to root afterwards. USB sticks and the
+> customization presets have run against regular files only. The runs and the open steps are in
 > [docs/hardware-log.md](docs/hardware-log.md). This tool overwrites disks: until those steps
 > are ticked, use it only on media you can afford to lose.
 
@@ -97,7 +97,7 @@ when the read-back ran and every chunk matched. `--no-verify` is the same flag.
 | Proved in Lean 4, for all inputs | 20 statements about the kernel's model: range arithmetic, bitmap runs, chunking, the write-plan check, the `-y` decision, the reported outcome | `scripts/check-proofs.sh --all` |
 | Checked with Kani on the Rust code, for all inputs | 23 harnesses: each loop-free step of those algorithms, the header and superblock parsers, the disk policy, the two flag decisions | `cargo kani -p sdetch-core` |
 | Tested | ext4 against e2fsprogs, flashing into regular files, the compiled Lean model against the Rust kernel | `cargo test --workspace` |
-| Seen on hardware | a Compute Module eMMC flashed, verified and booted; the root helper installed and refusing the system disk | [docs/hardware-log.md](docs/hardware-log.md) |
+| Seen on hardware | a Compute Module eMMC and an SD card flashed, verified and booted; the system disk refused; one flash through the root helper with no prompt | [docs/hardware-log.md](docs/hardware-log.md) |
 
 Nothing is written unless a checker with a Lean soundness proof accepted the whole write
 plan. Not proved: file, device and USB I/O, the third-party crates, and that the Rust code

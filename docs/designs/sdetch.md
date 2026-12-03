@@ -1,7 +1,7 @@
 # sdetch: a verifiable disk image etcher
 
 *   **Author:** Eduardo Elias Saleh
-*   **Status:** Implemented (see [docs/specs](../specs/README.md)); not yet run on hardware
+*   **Status:** Implemented (see [docs/specs](../specs/README.md)); first hardware runs in [the hardware log](../hardware-log.md)
 *   **Date:** 2026-12-01
 
 --------------------------------------------------------------------------------
