@@ -11,9 +11,10 @@ small, dependency-free kernel: its algorithms are proved in Lean 4, its Rust cod
 with Kani, and nothing is written unless a proved checker accepted the whole write plan.
 
 > **Status: pre-release, with one run on real hardware.** A Compute Module eMMC has been
-> flashed over USB boot and verified once (2026-12-01); it has not been booted yet. SD cards
-> and USB sticks, the root helper and the customization presets have run against regular
-> files only. The runs and the open steps are in
+> flashed over USB boot and verified once (2026-12-01); it has not been booted yet. The root
+> helper has been installed and has refused the system disk (2026-12-03), but has not yet
+> handed a disk over. SD cards and USB sticks and the customization presets have run against
+> regular files only. The runs and the open steps are in
 > [docs/hardware-log.md](docs/hardware-log.md). This tool overwrites disks: until those steps
 > are ticked, use it only on media you can afford to lose.
 

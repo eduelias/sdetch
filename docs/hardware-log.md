@@ -9,9 +9,9 @@
 | pending | P08 | Mac | a Raspberry Pi OS Lite image | pending | `sdetch flash IMAGE --disk disk0` is refused |
 | pending | P10 | Raspberry Pi, a current Raspberry Pi OS image | Raspberry Pi OS | pending | flashed with a profile (user, key, Wi-Fi): boots, joins the network, accepts the key; note whether `--preset auto` detected cloud-init |
 | pending | P10 | Raspberry Pi, an Ubuntu Server image for Raspberry Pi | Ubuntu Server | pending | the same; note whether `--preset auto` detected cloud-init |
-| pending | P09 | Mac | none | pending | `sudo helper/install.sh --name-prefix <prefix of your card reader>` installs |
+| 2026-12-03 | P09 | MacBook Pro (Apple silicon), macOS 26.7 | none | passed | `sudo helper/install.sh --name-prefix RPi-MSD --max-size 64000000000` showed the limits, asked for `yes` and installed in 12 s. Afterwards `/usr/local/libexec/sdetch-grant` was root:wheel 755, `/etc/sudoers.d/sdetch` root:wheel 440 and `/etc/sdetch-grant.conf` root:wheel 644 with the two limits. It was installed while a flash was running; that flash was unaffected. |
 | pending | P09 | Mac, that card reader | any image | pending | `sdetch flash` on that reader writes without a Touch ID prompt |
-| pending | P09 | Mac | none | pending | `sudo -n /usr/local/libexec/sdetch-grant disk0` is refused |
+| 2026-12-03 | P09 | MacBook Pro (Apple silicon), macOS 26.7 | none | passed | `sudo -n /usr/local/libexec/sdetch-grant disk0` ran as root through the sudoers rule with no password prompt and printed `disk0 is refused: System`, exit code 1. This is the helper's first run as root. |
 | pending | P09 | Mac, that card reader | none | pending | after unplugging and replugging the reader, `ls -l /dev/rdiskN` shows root as owner |
 | pending | P09 | Mac | none | pending | `sudo helper/install.sh` without `--name-prefix` or `--any-disk` refuses and installs nothing |
 | pending | P09 | Mac | none | pending | `sudo helper/install.sh --uninstall` removes everything |
