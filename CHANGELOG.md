@@ -19,13 +19,18 @@ First public version. Pre-release: nothing here has run on real hardware yet; se
 - 20 Lean statements proved, 23 Kani harnesses, and a test that compares the compiled Lean
   model with the Rust kernel.
 
+### Fixed before the first release
+
+- Output into a pipe that closes (`sdetch info IMAGE | head -2`) panicked. A closed output
+  now only stops the printing; a flash carries on to the end.
+- Ctrl-C at the "Write it?" prompt or the disk picker waited for Enter. It now stops at
+  once, says nothing was written, and exits 130.
+
 ### Known gaps
 
-- One hardware run so far: a Compute Module eMMC flashed over USB boot, written and verified,
-  not yet booted. The root helper has been installed and has refused the system disk; it has
-  not yet handed a disk over. The other steps of `docs/hardware-log.md` are open.
-- Ctrl-C has only been tested through the engine's cancel flag.
-- Piping the output into a program that stops reading (`sdetch info IMAGE | head -2`) ends
-  with a broken-pipe panic message.
+- First hardware runs: a Compute Module eMMC flashed over USB boot, verified, and booted.
+  The root helper has been installed and has refused the system disk; it has not yet
+  handed a disk over. SD cards and USB sticks have not been written yet. The other steps
+  of `docs/hardware-log.md` are open.
 - macOS only. Disks with 4096-byte logical sectors are refused.
 - The `rootfs` preset's SELinux labels come from an unchecked table.

@@ -3,7 +3,9 @@ mod common;
 
 use common::tools::require_e2fsprogs;
 use common::{TempDir, fat_image, plain_image, rootfs_image};
-use std::process::{Command, Output};
+use std::io::Read;
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 fn sdetch(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_sdetch"))
@@ -367,4 +369,187 @@ fn rpiboot_with_a_target_file_is_refused() {
     ]);
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     assert!(!target.exists());
+}
+
+/// The write end of a pipe whose read end is already closed.
+// `std::io::pipe` needs Rust 1.87; only the tests use it, the crate itself still builds on 1.85.
+#[allow(clippy::incompatible_msrv)]
+fn closed_pipe() -> Stdio {
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    Stdio::from(writer)
+}
+
+#[test]
+fn info_into_a_closed_pipe() {
+    let fx = plain_image();
+    let out = Command::new(env!("CARGO_BIN_EXE_sdetch"))
+        .args(["info", fx.path.to_str().unwrap()])
+        .stdout(closed_pipe())
+        .stderr(Stdio::piped())
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    assert!(!text(&out.stderr).contains("panicked"), "{out:?}");
+}
+
+#[test]
+fn flash_into_a_closed_pipe() {
+    let fx = plain_image();
+    let dir = TempDir::new("cli-closed-pipe");
+    let target = dir.path().join("target.bin");
+    let size = (fx.bytes.len() as u64 + (1 << 20)).to_string();
+    let status = Command::new(env!("CARGO_BIN_EXE_sdetch"))
+        .args([
+            "flash",
+            fx.path.to_str().unwrap(),
+            "--target-file",
+            target.to_str().unwrap(),
+            "--target-size",
+            &size,
+            "-y",
+        ])
+        .stdout(closed_pipe())
+        .stderr(closed_pipe())
+        .status()
+        .unwrap();
+    assert!(status.success(), "{status:?}");
+    assert_eq!(
+        &std::fs::read(&target).unwrap()[..fx.bytes.len()],
+        &fx.bytes[..]
+    );
+}
+
+fn interrupt(pid: u32) {
+    let ok = Command::new("kill")
+        .args(["-INT", &pid.to_string()])
+        .status()
+        .unwrap()
+        .success();
+    assert!(ok, "kill -INT {pid}");
+}
+
+/// Wait for the child to exit, at most `limit`.
+fn wait_for(child: &mut std::process::Child, limit: Duration) -> std::process::ExitStatus {
+    let start = Instant::now();
+    loop {
+        if let Some(st) = child.try_wait().unwrap() {
+            return st;
+        }
+        if start.elapsed() > limit {
+            child.kill().ok();
+            panic!("still running after {limit:?}");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn ctrl_c_at_the_prompt() {
+    let fx = plain_image();
+    let dir = TempDir::new("cli-ctrl-c-prompt");
+    let target = dir.path().join("target.bin");
+    let size = (fx.bytes.len() as u64 + (1 << 20)).to_string();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_sdetch"))
+        .args([
+            "flash",
+            fx.path.to_str().unwrap(),
+            "--target-file",
+            target.to_str().unwrap(),
+            "--target-size",
+            &size,
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Keep standard input open and unwritten: the prompt waits on it.
+    let _stdin = child.stdin.take();
+    let mut stdout = child.stdout.take().unwrap();
+    let mut seen = Vec::new();
+    let mut buf = [0u8; 256];
+    let start = Instant::now();
+    while !String::from_utf8_lossy(&seen).contains("Write it?") {
+        assert!(start.elapsed() < Duration::from_secs(30), "no prompt");
+        let n = stdout.read(&mut buf).unwrap();
+        assert!(n > 0, "standard output closed before the prompt");
+        seen.extend_from_slice(&buf[..n]);
+    }
+    interrupt(child.id());
+    let status = wait_for(&mut child, Duration::from_secs(5));
+    let mut err = String::new();
+    child
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_string(&mut err)
+        .unwrap();
+    assert_eq!(status.code(), Some(130), "{err}");
+    assert!(err.contains("nothing was written"), "{err}");
+    let disk = std::fs::read(&target).unwrap();
+    assert!(disk[..512].iter().all(|b| *b == 0));
+}
+
+#[test]
+fn ctrl_c_while_writing() {
+    let dir = TempDir::new("cli-ctrl-c-write");
+    // An MBR with no partitions and a 1 GiB hole: written in full, slowly enough to stop.
+    let image = dir.path().join("big.img");
+    let mut mbr = vec![0u8; 512];
+    mbr[510] = 0x55;
+    mbr[511] = 0xAA;
+    std::fs::write(&image, &mbr).unwrap();
+    let size: u64 = 1 << 30;
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&image)
+        .unwrap()
+        .set_len(size)
+        .unwrap();
+    let target = dir.path().join("target.bin");
+    let target_size = (size + (1 << 20)).to_string();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_sdetch"))
+        .args([
+            "flash",
+            image.to_str().unwrap(),
+            "--target-file",
+            target.to_str().unwrap(),
+            "--target-size",
+            &target_size,
+            "-y",
+        ])
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let start = Instant::now();
+    loop {
+        assert!(
+            start.elapsed() < Duration::from_secs(60),
+            "the write never started"
+        );
+        let started = std::fs::read(&target)
+            .ok()
+            .is_some_and(|d| d.get(510) == Some(&0x55));
+        if started {
+            break;
+        }
+        assert!(
+            child.try_wait().unwrap().is_none(),
+            "ended before the signal"
+        );
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    interrupt(child.id());
+    let status = wait_for(&mut child, Duration::from_secs(60));
+    let mut err = String::new();
+    child
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_string(&mut err)
+        .unwrap();
+    assert_eq!(status.code(), Some(130), "{err}");
+    assert!(err.contains("partly written"), "{err}");
 }

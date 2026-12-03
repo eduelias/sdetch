@@ -31,6 +31,7 @@ The "Suggested model" column records which class of model each phase was given.
 | P15 | [Raspberry Pi first-run preset](P15-rpi-firstrun.md) | P10 | tested, human | Sonnet | done |
 | P16 | [`-y` and the confirmation decision](P16-confirm.md) | P05, P08 | proved, checked, tested | Fable | done |
 | P17 | [`--skip-verify` and the reported outcome](P17-skip-verify.md) | P05, P07 | proved, checked, tested | Fable | done |
+| P18 | [Closed output and Ctrl-C in the CLI](P18-cli-output-and-interrupt.md) | P07, P16 | tested | Opus | done |
 
 The Lean statements are in [`proofs/Sdetch/Statements.lean`](../../proofs/Sdetch/Statements.lean).
 Which phase proves which:

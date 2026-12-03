@@ -10,8 +10,8 @@ eMMCs from the command line, on macOS. The part that decides what gets written w
 small, dependency-free kernel: its algorithms are proved in Lean 4, its Rust code is checked
 with Kani, and nothing is written unless a proved checker accepted the whole write plan.
 
-> **Status: pre-release, with one run on real hardware.** A Compute Module eMMC has been
-> flashed over USB boot and verified once (2026-12-01); it has not been booted yet. The root
+> **Status: pre-release, early hardware runs.** A Compute Module eMMC has been flashed over
+> USB boot, verified, and booted (2026-12-01 to 2026-12-03). The root
 > helper has been installed and has refused the system disk (2026-12-03), but has not yet
 > handed a disk over. SD cards and USB sticks and the customization presets have run against
 > regular files only. The runs and the open steps are in
@@ -41,7 +41,7 @@ $ sdetch info demo-os.img
 
 ## Testers wanted
 
-The software side is done and gated; the hardware side has one run so far. If you have a Mac
+The software side is done and gated; the hardware side has its first runs. If you have a Mac
 and a spare SD card, USB stick, Raspberry Pi or Compute Module, running one step from
 [docs/hardware-log.md](docs/hardware-log.md) and
 [reporting it](https://github.com/eduelias/sdetch/issues/new?template=hardware-report.md),
@@ -97,7 +97,7 @@ when the read-back ran and every chunk matched. `--no-verify` is the same flag.
 | Proved in Lean 4, for all inputs | 20 statements about the kernel's model: range arithmetic, bitmap runs, chunking, the write-plan check, the `-y` decision, the reported outcome | `scripts/check-proofs.sh --all` |
 | Checked with Kani on the Rust code, for all inputs | 23 harnesses: each loop-free step of those algorithms, the header and superblock parsers, the disk policy, the two flag decisions | `cargo kani -p sdetch-core` |
 | Tested | ext4 against e2fsprogs, flashing into regular files, the compiled Lean model against the Rust kernel | `cargo test --workspace` |
-| Seen on hardware | one Compute Module eMMC flash, written and verified; not yet booted | [docs/hardware-log.md](docs/hardware-log.md) |
+| Seen on hardware | a Compute Module eMMC flashed, verified and booted; the root helper installed and refusing the system disk | [docs/hardware-log.md](docs/hardware-log.md) |
 
 Nothing is written unless a checker with a Lean soundness proof accepted the whole write
 plan. Not proved: file, device and USB I/O, the third-party crates, and that the Rust code

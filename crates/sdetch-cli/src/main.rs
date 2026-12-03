@@ -1,3 +1,4 @@
+#[macro_use]
 mod ui;
 
 use anyhow::{Context, Result, bail};
@@ -110,6 +111,9 @@ enum Command {
     },
 }
 
+/// Set just before the engine starts writing, so a stop can say whether the target changed.
+static WRITE_STARTED: AtomicBool = AtomicBool::new(false);
+
 fn main() -> ExitCode {
     match real_main() {
         Ok(()) => ExitCode::SUCCESS,
@@ -119,11 +123,15 @@ fn main() -> ExitCode {
                 Some(sdetch::Error::Cancelled)
             ) =>
         {
-            eprintln!("stopped: the target is partly written");
+            if WRITE_STARTED.load(Ordering::Relaxed) {
+                errln!("stopped: the target is partly written");
+            } else {
+                errln!("stopped: nothing was written");
+            }
             ExitCode::from(130)
         }
         Err(e) => {
-            eprintln!("error: {e:#}");
+            errln!("error: {e:#}");
             ExitCode::FAILURE
         }
     }
@@ -233,7 +241,7 @@ fn print_plan(image: &Image, prep: &Prepared, custom: &[String]) {
         ui::bytes(image.size())
     ));
     match image.layout() {
-        Layout::Table(t) => println!(
+        Layout::Table(t) => outln!(
             "  layout: {}, {} partition(s)",
             match t.scheme {
                 Scheme::Mbr => "MBR",
@@ -241,7 +249,7 @@ fn print_plan(image: &Image, prep: &Prepared, custom: &[String]) {
             },
             t.partitions.len()
         ),
-        Layout::Opaque(why) => println!("  layout: opaque ({why:?}), written in full"),
+        Layout::Opaque(why) => outln!("  layout: opaque ({why:?}), written in full"),
     }
     for p in &prep.parts {
         let kind = match p.ext_block_size {
@@ -253,7 +261,7 @@ fn print_plan(image: &Image, prep: &Prepared, custom: &[String]) {
             .as_ref()
             .map(|n| format!("  {}", note_text(n)))
             .unwrap_or_default();
-        println!(
+        outln!(
             "  {}: type {}, {kind}, size {} bytes, written {} bytes{note}",
             p.partition.index,
             type_text(&p.partition.type_id),
@@ -262,11 +270,11 @@ fn print_plan(image: &Image, prep: &Prepared, custom: &[String]) {
         );
     }
     for line in custom {
-        println!("  {line}");
+        outln!("  {line}");
     }
     let total = prep.plan.bytes();
     let segs: &[Seg] = prep.plan.segs();
-    println!(
+    outln!(
         "  total: {total} bytes ({}), {:.1}% of the image, {} segment(s)",
         ui::bytes(total),
         total as f64 * 100.0 / image.size() as f64,
@@ -338,10 +346,10 @@ fn flash_file(
     let prep = prepare(&job, disk_size)?;
     print_plan(&job.image, &prep, &custom_lines);
     if !verify {
-        println!("  verify: skipped (--skip-verify): a bad write will not be noticed");
+        outln!("  verify: skipped (--skip-verify): a bad write will not be noticed");
     }
     // A regular file has no disk policy to pass.
-    if !go_ahead(gate(true, yes)) {
+    if !go_ahead(gate(true, yes))? {
         return Ok(());
     }
     set_uncached(&file);
@@ -351,18 +359,19 @@ fn flash_file(
 }
 
 /// `Write` goes on, `Ask` asks. `Refuse` is an error before this point.
-fn go_ahead(g: Gate) -> bool {
-    if g == Gate::Write
+fn go_ahead(g: Gate) -> Result<bool> {
+    let yes = g == Gate::Write
         || (g == Gate::Ask
             && ui::confirm(
                 "Everything on the target will be replaced. Write it?",
                 false,
-            ))
-    {
-        return true;
+                cancel_flag()?.as_ref(),
+            )
+            .map_err(|_| sdetch::Error::Cancelled)?);
+    if !yes {
+        outln!("  nothing written");
     }
-    println!("  nothing written");
-    false
+    Ok(yes)
 }
 
 /// The flag Ctrl-C sets; the handler is installed on first use.
@@ -422,12 +431,14 @@ fn progress() -> impl Fn(Event) + Sync {
 }
 
 fn run_with_progress(job: &Job, prep: &Prepared, file: &std::fs::File) -> Result<Report> {
-    Ok(run(job, prep, file, &progress(), cancel_flag()?.as_ref())?)
+    let cancel = cancel_flag()?;
+    WRITE_STARTED.store(true, Ordering::Relaxed);
+    Ok(run(job, prep, file, &progress(), cancel.as_ref())?)
 }
 
 fn print_done(report: &Report) {
     let elapsed = report.write_time + report.verify_time.unwrap_or_default();
-    println!(
+    outln!(
         "  done: {} bytes written (tail wipe {} bytes), {}, {}",
         report.written,
         TAIL_WIPE,
@@ -477,14 +488,14 @@ fn list(all: bool) -> Result<()> {
     let mut shown = 0;
     for d in &disks {
         match check(&d.facts, &Policy::DEFAULT) {
-            Ok(()) => println!("  {}", describe(d)),
-            Err(r) if all => println!("  {}  refused: {}", describe(d), refusal_text(r)),
+            Ok(()) => outln!("  {}", describe(d)),
+            Err(r) if all => outln!("  {}  refused: {}", describe(d), refusal_text(r)),
             Err(_) => continue,
         }
         shown += 1;
     }
     if shown == 0 {
-        println!("no writable disk found");
+        outln!("no writable disk found");
     }
     Ok(())
 }
@@ -536,7 +547,14 @@ fn flash_disk(
                     bail!("no writable disk found");
                 }
                 let lines: Vec<String> = accepted.iter().map(describe).collect();
-                match ui::choose("Write to which disk?", &lines, None) {
+                let picked = ui::choose(
+                    "Write to which disk?",
+                    &lines,
+                    None,
+                    cancel_flag()?.as_ref(),
+                )
+                .map_err(|_| sdetch::Error::Cancelled)?;
+                match picked {
                     Some(i) => accepted[i].clone(),
                     None => bail!("no disk chosen"),
                 }
@@ -559,11 +577,11 @@ fn flash_disk(
     let prep = prepare(&job, chosen.facts.size)?;
     print_plan(&job.image, &prep, &custom_lines);
     if !verify {
-        println!("  verify: skipped (--skip-verify): a bad write will not be noticed");
+        outln!("  verify: skipped (--skip-verify): a bad write will not be noticed");
     }
-    println!("  target: {}", describe(&chosen));
+    outln!("  target: {}", describe(&chosen));
     // 4. Confirmation.
-    if !go_ahead(g) {
+    if !go_ahead(g)? {
         return Ok(());
     }
     // 5. The disk must still be the one that was shown.
@@ -573,7 +591,7 @@ fn flash_disk(
     }
     // 6. Write it.
     platform.unmount(&chosen)?;
-    println!(
+    outln!(
         "  macOS asks for Touch ID or your password to open {}.",
         chosen.raw_node()
     );
@@ -586,7 +604,7 @@ fn flash_disk(
     // 7. The result.
     print_done(&report);
     if rpiboot {
-        println!("  set the board back to eMMC boot and power-cycle it");
+        outln!("  set the board back to eMMC boot and power-cycle it");
     }
     Ok(())
 }
@@ -743,7 +761,7 @@ const BOARD_NAME: &str = "RPi-MSD";
 /// mode.
 #[cfg(feature = "rpiboot")]
 fn find_board(platform: &dyn sdetch::platform::Platform, disk: Option<&str>) -> Result<Disk> {
-    let log = |m: &str| println!("  [board] {m}");
+    let log = |m: &str| outln!("  [board] {m}");
     let chosen = if let Some(id) = disk {
         platform.disk(id)?
     } else {
@@ -826,7 +844,7 @@ fn boot_and_wait(platform: &dyn sdetch::platform::Platform, log: &dyn Fn(&str)) 
 fn rpiboot_command(disk: Option<&str>) -> Result<()> {
     let platform = current();
     let d = find_board(platform.as_ref(), disk)?;
-    println!("  {}", describe(&d));
-    println!("  nothing was written");
+    outln!("  {}", describe(&d));
+    outln!("  nothing was written");
     Ok(())
 }
